@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مغامرة حرف الظاء التعليمية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #ecfdf5;
+            touch-action: manipulation;
+        }
+        .card-hover:active {
+            transform: scale(0.95);
+        }
+        @media (min-width: 768px) {
+            .card-hover:hover {
+                transform: scale(1.03);
+            }
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-2 md:p-6">
+
+    <div id="game-container" class="bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden border-8 border-green-100 flex flex-col">
+        
+        <!-- Header -->
+        <div class="gradient-bg p-4 md:p-6 text-white text-center relative">
+            <h1 id="main-title" class="text-2xl md:text-4xl font-black mb-1">مغامرة حرف الظاء (ظ)</h1>
+            <div id="status-bar" class="hidden flex justify-between items-center mt-4 bg-white/20 rounded-full px-4 py-2">
+                <span id="level-indicator" class="text-sm md:text-lg font-bold">المستوى الأول</span>
+                <span id="score-display" class="text-sm md:text-lg font-bold">النقاط: 0</span>
+            </div>
+        </div>
+
+        <div class="p-4 md:p-8 flex-grow flex flex-col justify-center">
+            
+            <!-- Start Screen -->
+            <div id="start-screen" class="text-center py-10">
+                <div class="text-8xl mb-6">🦒</div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">أهلاً بك يا ذكي!</h2>
+                <p class="text-xl text-gray-600 mb-8">هل أنت مستعد لاكتشاف كلمات حرف الظاء؟</p>
+                <button onclick="startGame()" class="gradient-bg text-white text-2xl font-bold py-4 px-12 rounded-full shadow-xl hover:shadow-2xl transition-all transform active:scale-95">
+                    ابدأ المغامرة 🚀
+                </button>
+            </div>
+
+            <!-- Quiz Screen -->
+            <div id="quiz-screen" class="hidden text-center">
+                <div id="image-box" class="mb-6 p-4 bg-gray-50 rounded-3xl border-4 border-dashed border-green-200 relative">
+                    <div id="emoji-display" class="text-8xl md:text-9xl mb-4 transition-transform duration-300"></div>
+                </div>
+
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+                    <!-- Buttons will be injected here -->
+                </div>
+
+                <div id="feedback-area" class="mt-6 h-12 flex items-center justify-center">
+                    <span id="feedback-text" class="text-3xl font-bold"></span>
+                </div>
+            </div>
+
+            <!-- Final Screen -->
+            <div id="success-screen" class="hidden text-center py-6">
+                <div class="text-9xl mb-4">🏆</div>
+                <h2 class="text-4xl font-black text-green-600 mb-2">أحسنت يا بطل!</h2>
+                <p id="final-stats" class="text-2xl text-gray-700 mb-8"></p>
+                <button onclick="location.reload()" class="bg-blue-500 text-white text-2xl font-bold py-4 px-10 rounded-full shadow-lg hover:bg-blue-600 transition-colors">
+                    لعب مرة أخرى 🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- إعدادات الأصوات (يمكنك وضع روابطك هنا) ---
+        const customSounds = {
+            success: "", // ضع رابط صوت الإجابة الصحيحة هنا
+            fail: "",    // ضع رابط صوت الإجابة الخاطئة هنا
+            welcome: "", // ضع رابط صوت الترحيب هنا
+            win: ""      // ضع رابط صوت الفوز النهائي هنا
+        };
+
+        const apiKey = ""; 
+
+        const gameData = [
+            // المستوى 1
+            { level: "المستوى 1: أول الكلمة", img: "🦌", correct: "ظبي", options: ["ظبي", "دب", "حصان"] },
+            { level: "المستوى 1: أول الكلمة", img: "✉️", correct: "ظرف", options: ["رسالة", "ورق", "ظرف"] },
+            { level: "المستوى 1: أول الكلمة", img: "🌑", correct: "ظلام", options: ["نور", "ظلام", "شمس"] }, 
+            { level: "المستوى 1: أول الكلمة", img: "👤", correct: "ظل", options: ["ظل", "جسم", "يد"] }, 
+            
+            // المستوى 2
+            { level: "المستوى 2: وسط الكلمة", img: "☂️", correct: "مظلة", options: ["مظلة", "مطر", "طقس"] },
+            { level: "المستوى 2: وسط الكلمة", img: "🕶️", correct: "نظارة", options: ["عين", "نظارة", "شمس"] },
+            { level: "المستوى 2: وسط الكلمة", img: "🦴", correct: "عظمة", options: ["عظمة", "لعبة", "رسمة"] },
+            { level: "المستوى 2: وسط الكلمة", img: "🔭", correct: "منظار", options: ["منظار", "لعبة", "عين"] },
+
+            // المستوى 3
+            { level: "المستوى 3: آخر الكلمة", img: "➖", correct: "غليظ", options: ["غليظ", "رفيع", "سميك"] }, 
+            { level: "المستوى 3: آخر الكلمة", img: "💰", correct: "باهظ", options: ["لامع", "باهظ", "رخيص"] }, 
+            { level: "المستوى 3: آخر الكلمة", img: "🙋‍♂️", correct: "مستيقظ", options: ["مستيقظ", "نائم", "حلم"] },
+            { level: "المستوى 3: آخر الكلمة", img: "📦", correct: "محفوظ", options: ["محفوظ", "ضائع", "قديم"] }
+        ];
+
+        let currentIndex = 0;
+        let score = 0;
+        let canClick = true;
+
+        async function playFeedbackSound(type) {
+            if (customSounds[type]) {
+                const audio = new Audio(customSounds[type]);
+                audio.play();
+                return;
+            }
+
+            const phrases = {
+                success: "أحسنت يا بطل! إجابة صحيحة",
+                fail: "حاول مرة أخرى",
+                welcome: "أهلاً بك في لعبة حرف الظاء",
+                win: "رائع جداً! لقد فزت"
+            };
+            
+            speak(phrases[type]);
+        }
+
+        async function speak(text) {
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: text }] }],
+                        generationConfig: {
+                            responseModalities: ["AUDIO"],
+                            speechConfig: { 
+                                voiceConfig: { 
+                                    prebuiltVoiceConfig: { voiceName: "Kore" } 
+                                } 
+                            }
+                        }
+                    })
+                });
+                const result = await response.json();
+                const audioData = result.candidates[0].content.parts[0].inlineData.data;
+                const audioBlob = pcmToWav(audioData, 24000);
+                const audio = new Audio(URL.createObjectURL(audioBlob));
+                
+                // زيادة سرعة التشغيل هنا
+                audio.playbackRate = 1.3; 
+                audio.play();
+            } catch (e) { console.error("TTS Error", e); }
+        }
+
+        function pcmToWav(base64, sampleRate) {
+            const buffer = Uint8Array.from(atob(base64), c => c.charCodeAt(0)).buffer;
+            const header = new ArrayBuffer(44);
+            const view = new DataView(header);
+            view.setUint32(0, 0x46464952, true); view.setUint32(4, 36 + buffer.byteLength, true);
+            view.setUint32(8, 0x45564157, true); view.setUint32(12, 0x20746d66, true);
+            view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+            view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true); view.setUint32(36, 0x61746164, true);
+            view.setUint32(40, buffer.byteLength, true);
+            return new Blob([header, buffer], { type: 'audio/wav' });
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('status-bar').classList.remove('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            playFeedbackSound('welcome');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            canClick = true;
+            const data = gameData[currentIndex];
+            document.getElementById('level-indicator').innerText = data.level;
+            document.getElementById('emoji-display').innerText = data.img;
+            document.getElementById('feedback-text').innerText = "";
+            
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = "";
+            
+            data.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "bg-white border-4 border-green-100 py-4 px-2 text-2xl md:text-3xl font-bold text-gray-700 rounded-3xl shadow-sm card-hover transition-all active:bg-green-500 active:text-white";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, data.correct, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected, correct, btn) {
+            if (!canClick) return;
+            canClick = false;
+
+            const feedback = document.getElementById('feedback-text');
+            
+            if (selected === correct) {
+                score += 10;
+                document.getElementById('score-display').innerText = `النقاط: ${score}`;
+                btn.classList.replace('border-green-100', 'border-green-500');
+                btn.classList.add('bg-green-500', 'text-white');
+                feedback.innerText = "أحسنت! 🌟";
+                feedback.className = "text-3xl font-bold text-green-500 animate-bounce";
+                
+                playFeedbackSound('success');
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.7 } });
+
+                setTimeout(() => {
+                    currentIndex++;
+                    if (currentIndex < gameData.length) {
+                        loadQuestion();
+                    } else {
+                        showFinal();
+                    }
+                }, 1500);
+            } else {
+                btn.classList.replace('border-green-100', 'border-red-500');
+                btn.classList.add('bg-red-50', 'text-red-500');
+                feedback.innerText = "حاول ثانية 🥺";
+                feedback.className = "text-3xl font-bold text-red-500";
+                
+                playFeedbackSound('fail');
+                setTimeout(() => {
+                    btn.classList.replace('bg-red-50', 'bg-white');
+                    btn.classList.replace('border-red-500', 'border-green-100');
+                    btn.classList.remove('text-red-500');
+                    feedback.innerText = "";
+                    canClick = true;
+                }, 1000);
+            }
+        }
+
+        function showFinal() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('success-screen').classList.remove('hidden');
+            document.getElementById('final-stats').innerText = `لقد جمعت ${score} نقطة وتعلمت كل شيء عن حرف الظاء!`;
+            playFeedbackSound('win');
+            
+            const end = Date.now() + 5000;
+            (function frame() {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 } });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 } });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+    </script>
